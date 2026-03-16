@@ -1,0 +1,406 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Short Stories Showcase</title>
+
+  <style>
+    :root {
+      --bg: #fdfaf6;                 /* Page background */
+      --text: #2b2b2b;               /* Primary text color */
+      --accent: #d97706;             /* Brand/accent (buttons, headings, links) */
+      --card-bg: #ffffff;            /* Card & dialog surface color */
+      --radius: 14px;                /* Global corner rounding */
+      --shadow: 0 10px 25px rgba(0, 0, 0, 0.08); /* Soft elevation */
+      --maxw: 1000px;                /* Content max width for readable lines */
+    }
+
+    /* Auto-dark theme (no manual toggle) */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1a1a1a;               /* Dark page background */
+        --text: #f5f5f5;             /* Light text on dark bg */
+        --accent: #fbbf24;           /* Warmer accent in dark mode */
+        --card-bg: #262626;          /* Dark surface */
+      }
+    }
+
+    /* ================================================================
+       🧱 BASE ELEMENTS
+    ================================================================ */
+    body {
+      font-family: 'Georgia', serif; /* Literary feel */
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* ================= Header (title + inline nav) ================= */
+    header {
+      text-align: center;
+      padding: 2rem 1rem;
+      background: var(--accent);
+      color: white;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 2.5rem;
+    }
+
+    /* The nav links open dialogs via inline JS (showModal) */
+    nav {
+      margin-top: 1rem;
+    }
+    nav a {
+      color: white;
+      margin: 0 0.5rem;
+      text-decoration: underline; /* distinguish as links on solid bg */
+    }
+
+    /* ===================== Main grid (cards) ======================= */
+    main {
+      max-width: var(--maxw);
+      margin: auto;
+      padding: 2rem 1rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 2rem; /* uniform spacing between cards */
+    }
+
+    .project-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden; /* clip rounded corners for image */
+      transition: transform 0.3s ease, box-shadow 0.3s ease; /* subtle hover lift */
+      text-align: center;
+    }
+    .project-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .project-thumb {
+      width: 100%;
+      height: 180px;
+      object-fit: cover; /* ensure neat crop */
+      display: block;
+    }
+
+    .project-content {
+      padding: 1.5rem;
+    }
+
+    .project-title {
+      font-size: 1.5rem;
+      margin-top: 0.75rem;
+      margin-bottom: 0.5rem;
+      color: var(--accent);
+    }
+
+    .project-excerpt {
+      margin-bottom: 1rem;
+    }
+
+    .view-details {
+      color: var(--accent);
+      font-weight: bold;
+      text-decoration: none;
+      border-bottom: 2px solid transparent; /* animated underline on hover */
+      transition: border-color 0.3s;
+    }
+    .view-details:hover {
+      border-color: var(--accent);
+    }
+
+   
+    dialog {
+      width: 90%;
+      max-width: 700px;
+      border: none;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      background: var(--card-bg);
+      color: var(--text);
+      padding: 2rem;
+      text-align: left;        /* keep story prose rag-left */
+      position: relative;      /* anchor absolute close button */
+    }
+
+    /* Large cover image for the story */
+    dialog img {
+      width: 400px;            /* preferred width on wide screens */
+      max-width: 100%;         /* responsive fallback */
+      height: auto;            /* keep aspect */
+      display: block;
+      margin: 0 auto 1rem;     /* center image, add bottom space */
+      border-radius: var(--radius);
+    }
+
+    dialog h2 {
+      margin: 0.25rem 0 0.75rem; /* compact, readable spacing */
+      line-height: 1.3;
+    }
+
+    dialog p {
+      margin: 0 0 1rem;        /* consistent rhythm for paragraphs */
+    }
+
+    /* Dimmed page background when dialog is open */
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.5);
+    }
+
+    /* Close “X” button in the top-right corner of the dialog */
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      color: var(--accent);
+      cursor: pointer;
+      position: absolute;
+      right: 1rem;
+      top: 1rem;
+    }
+
+  @media print {
+    @page { margin: 16mm; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+
+    html, body { height: auto !important; overflow: visible !important; }
+
+    /* Print only the OPEN dialog: hide everything else on the page */
+    body:has(dialog[open]) > :not(dialog[open]) { display: none !important; }
+
+    /* If multiple dialogs exist, hide any that aren't open */
+    dialog:not([open]) { display: none !important; }
+
+    /* Flatten the OPEN dialog for print (no scrollbars/clipping) */
+    dialog[open] {
+      display: block !important;
+      position: static !important;
+      inset: auto !important;
+      transform: none !important;
+      width: auto !important;
+      max-width: none !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      background: var(--card-bg) !important;
+    }
+    dialog[open]::backdrop { display: none !important; }
+
+    /* Hide interactive-only UI in print */
+    .close-btn,
+    .view-details,
+    nav { display: none !important; }
+
+    /* Nicer pagination */
+    /* h1, h2, img { break-inside: avoid; page-break-inside: avoid; } */
+    p, li { orphans: 3; widows: 3; }
+
+    /* Avoid image cropping in print */
+    .project-thumb { height: auto !important; }
+
+    /* Hide printed scrollbars (where applicable) */
+    * { scrollbar-width: none !important; }
+    *::-webkit-scrollbar { display: none !important; }
+  }
+
+  </style>
+</head>
+
+<body>
+       <!-- ============================== HEADER ============================== -->
+  <header>
+    <h1>Projects Showcase</h1>
+    <p>Explore innovative applications and platforms designed to enhance your experience.</p>
+
+    <!-- Inline links that open dialogs (tiny inline JS; no external scripts) -->
+    <nav>
+      <a href="#" onclick="document.getElementById('project1').showModal(); return false;">Fitness Tracker App</a>
+      <a href="#" onclick="document.getElementById('project2').showModal(); return false;">Recipe Sharing Platform</a>
+      <a href="#" onclick="document.getElementById('project3').showModal(); return false;">Online Book Store</a>
+      <a href="#" onclick="document.getElementById('project4').showModal(); return false;">Weather App</a>
+      <a href="#" onclick="document.getElementById('project5').showModal(); return false;">Personal Portfolio Website</a>
+      <a href="#" onclick="document.getElementById('project6').showModal(); return false;">Task Management Tool</a>
+    </nav>
+  </header>
+
+  <!-- =============================== GRID =============================== -->
+  <main>
+    <!-- Card 1 -->
+      <article class="project-card">
+    <img src="images/Apple-Weather-app.webp" alt="Weather App" class="project-thumb">
+    <div class="project-content">
+        <h2 class="project-title">Weather App</h2>
+        <p class="project-excerpt">
+            A real-time weather forecasting app using OpenWeather API to provide accurate weather updates.
+        </p>
+        <a href="#" class="view-details"
+           onclick="document.getElementById('project1').showModal(); return false;">View Details</a>
+    </div>
+</article>
+    <!-- Card 2 -->
+  <article class="project-card">
+    <img src="images/personal protfile website.png" alt="Portfolio Website" class="project-thumb">
+    <div class="project-content">
+        <h2 class="project-title">Personal Portfolio Website</h2>
+        <p class="project-excerpt">
+            A responsive portfolio website showcasing my projects and skills.
+        </p>
+        <a href="#" class="view-details"
+           onclick="document.getElementById('project2').showModal(); return false;">View Details</a>
+    </div>
+</article>
+    <!-- Card 3 -->
+   <article class="project-card">
+    <img src="images/tasks_and_projects-main.png" alt="Task Management Tool" class="project-thumb">
+    <div class="project-content">
+        <h2 class="project-title">Task Management Tool</h2>
+        <p class="project-excerpt">
+            A web-based application to help users manage their tasks and projects efficiently.
+        </p>
+        <a href="#" class="view-details"
+           onclick="document.getElementById('project3').showModal(); return false;">View Details</a>
+    </div>
+    </article>
+    <!-- Card 4 -->
+      <article class="project-card">
+    <img src="images/Fitness Tracker App.png" alt="Fitness Tracker App" class="project-thumb">
+    <div class="project-content">
+        <h2 class="project-title">Fitness Tracker App</h2>
+        <p class="project-excerpt">
+            A mobile app to track daily fitness activities, set goals, and monitor progress.
+        </p>
+        <a href="#" class="view-details"
+           onclick="document.getElementById('project4').showModal(); return false;">View Details</a>
+    </div>
+</article>
+    <!-- Card 5 -->
+      <article class="project-card">
+    <img src="images/Recipe Sharing Platform.png" alt="Recipe Sharing Platform" class="project-thumb">
+    <div class="project-content">
+        <h2 class="project-title">Recipe Sharing Platform</h2>
+        <p class="project-excerpt">
+            A web platform for users to share, discover, and save their favorite recipes.
+        </p>
+        <a href="#" class="view-details"
+           onclick="document.getElementById('project5').showModal(); return false;">View Details</a>
+    </div>
+      </article>
+
+    <!-- Card 6 -->
+     <article class="project-card">
+    <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8b25saW5lJTIwYm9vayUyMHN0b3JlfGVufDB8fDB8fHx8MA%3D%3D&auto=format&fit=crop&w=500&q=60" alt="Online Book Store" class="project-thumb">
+    <div class="project-content">
+        <h2 class="project-title">Online Book Store</h2>
+        <p class="project-excerpt">
+            An e-commerce platform for buying and selling books online.
+        </p>
+        <a href="#" class="view-details"
+           onclick="document.getElementById('project6').showModal(); return false;">View Details</a>
+    </div>
+</article>
+  </main>
+
+  <!-- ============================== DIALOGS ============================== -->
+  <!-- Dialog 1: Full Projcets (labeled for accessibility) -->
+ 
+<dialog id="project1" aria-labelledby="project1-title">
+    <button class="close-btn" onclick="this.parentElement.close()" aria-label="Close project">✕</button>
+    <img src="images/Apple-Weather-app.webp" alt="Weather App full">
+    <h2 id="project1-title">Weather App</h2>
+    <p><strong>Project Description:</strong></p>
+    <p>A user-friendly weather application that provides up-to-date weather information and forecasts for various locations.</p>
+    <p><strong>Key Features:</strong></p>
+    <ul>
+        <li>Real-time weather data from OpenWeather API.</li>
+        <li>Location search functionality.</li>
+        <li>7-day weather forecast.</li>
+    </ul>
+    <p><strong>Technologies:</strong> HTML, CSS, JavaScript, OpenWeather API.</p>
+</dialog>
+  <!-- Dialog 2 -->
+ <dialog id="project2" aria-labelledby="project2-title">
+    <button class="close-btn" onclick="this.parentElement.close()" aria-label="Close project">✕</button>
+    <img src="images/personal protfile website.png" alt="Portfolio Website full">
+    <h2 id="project2-title">Personal Portfolio Website</h2>
+    <p><strong>Project Description:</strong></p>
+    <p>A responsive website that highlights my work and skills as a developer, built with modern web technologies.</p>
+    <p><strong>Key Features:</strong></p>
+    <ul>
+        <li>Responsive design for mobile and desktop.</li>
+        <li>Project showcase with detailed descriptions.</li>
+        <li>Contact form for inquiries.</li>
+    </ul>
+    <p><strong>Technologies:</strong> HTML, CSS, JavaScript, Bootstrap.</p>
+</dialog>
+  <!-- Dialog 3 -->
+  <dialog id="project3" aria-labelledby="project3-title">
+    <button class="close-btn" onclick="this.parentElement.close()" aria-label="Close project">✕</button>
+    <img src="images/tasks_and_projects-main.png" alt="Task Management Tool full">
+    <h2 id="project3-title">Task Management Tool</h2>
+    <p><strong>Project Description:</strong></p>
+    <p>A task management application that allows users to create, update, and track their tasks easily.</p>
+    <p><strong>Key Features:</strong></p>
+    <ul>
+        <li>User authentication and role management.</li>
+        <li>Task categorization and prioritization.</li>
+        <li>Progress tracking and reporting.</li>
+    </ul>
+    <p><strong>Technologies:</strong> React, Node.js, MongoDB.</p>
+   </dialog>
+    <!-- Dialog 4 -->
+     <dialog id="project4" aria-labelledby="project4-title">
+    <button class="close-btn" onclick="this.parentElement.close()" aria-label="Close project">✕</button>
+    <img src="images/Fitness Tracker App.png" alt="Fitness Tracker App full">
+    <h2 id="project4-title">Fitness Tracker App</h2>
+    <p><strong>Project Description:</strong></p>
+    <p>A comprehensive fitness tracking application that helps users monitor their physical activities and health metrics.</p>
+    <p><strong>Key Features:</strong></p>
+    <ul>
+        <li>Step tracking and distance calculation.</li>
+        <li>Calorie intake and expenditure tracking.</li>
+        <li>Goal setting and progress monitoring.</li>
+    </ul>
+    <p><strong>Technologies:</strong> React Native, Firebase.</p>
+</dialog>
+     <!-- Dialog 5 -->
+
+<dialog id="project5" aria-labelledby="project5-title">
+    <button class="close-btn" onclick="this.parentElement.close()" aria-label="Close project">✕</button>
+    <img src="images/Recipe Sharing Platform.png" alt="Recipe Sharing Platform full">
+    <h2 id="project5-title">Recipe Sharing Platform</h2>
+    <p><strong>Project Description:</strong></p>
+    <p>An interactive platform where users can upload, browse, and save recipes from around the world.</p>
+    <p><strong>Key Features:</strong></p>
+    <ul>
+        <li>User accounts and profiles.</li>
+        <li>Recipe submission and categorization.</li>
+        <li>Search and filtering options.</li>
+    </ul>
+    <p><strong>Technologies:</strong> Django, PostgreSQL.</p>
+</dialog>
+      <!-- Dialog 6 -->
+ <dialog id="project6" aria-labelledby="project6-title">
+    <button class="close-btn" onclick="this.parentElement.close()" aria-label="Close project">✕</button>
+    <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8b25saW5lJTIwYm9vayUyMHN0b3JlfGVufDB8fDB8fHx8MA%3D%3D&auto=format&fit=crop&w=500&q=60" alt="Online Book Store full">
+    <h2 id="project6-title">Online Book Store</h2>
+    <p><strong>Project Description:</strong></p>
+    <p>A fully functional e-commerce website to purchase books, manage user accounts, and process payments.</p>
+    <p><strong>Key Features:</strong></p>
+    <ul>
+        <li>Product catalog with search and filtering.</li>
+        <li>Shopping cart and checkout process.</li>
+        <li>User authentication and order history.</li>
+    </ul>
+    <p><strong>Technologies:</strong> React, Node.js, MongoDB, Stripe API.</p>
+      </dialog>
+</body>
+</html>
